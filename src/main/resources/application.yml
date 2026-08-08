@@ -1,0 +1,42 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: findmejob
+  datasource:
+    url: jdbc:mysql://localhost:3306/findmejob?createDatabaseIfNotExist=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:change-this-to-a-long-random-secret-in-prod-min-256-bits}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+adzuna:
+  app-id: ${ADZUNA_APP_ID:}
+  app-key: ${ADZUNA_APP_KEY:}
+  base-url: https://api.adzuna.com/v1/api/jobs
+  country: in
+  search-terms:
+    - software engineer
+    - backend developer
+    - java developer
+  location: India
+  results-per-page: 20
+
+resume:
+  upload-dir: ${RESUME_UPLOAD_DIR:./uploads/resumes}
+  skills-dictionary: java,spring,spring boot,spring security,hibernate,jpa,mysql,postgresql,sql,rest api,microservices,docker,kubernetes,aws,git,junit,mockito,maven,gradle,python,javascript,react,node.js,system design,oop,data structures,algorithms,ci/cd,linux,kafka,redis
+
+ingestion:
+  cron: "0 0 * * * *"
