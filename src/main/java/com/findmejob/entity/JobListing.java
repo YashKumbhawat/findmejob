@@ -56,4 +56,18 @@ public class JobListing {
 
     @Column(name = "apply_url", length = 1000)
     private String applyUrl;
+
+    // Adzuna only populates salary for a minority of India listings; null means the
+    // posting didn't provide one (shown as "Not provided" in the UI), not a parsing failure.
+    @Column(name = "salary_min")
+    private Integer salaryMin;
+
+    @Column(name = "salary_max")
+    private Integer salaryMax;
+
+    // Adzuna's API has no structured experience field; extracted with a simple regex
+    // heuristic over the description (rule-based, same spirit as resume skill matching).
+    // Null means no experience mention was found, not that 0 years are required.
+    @Column(name = "min_experience_years")
+    private Integer minExperienceYears;
 }

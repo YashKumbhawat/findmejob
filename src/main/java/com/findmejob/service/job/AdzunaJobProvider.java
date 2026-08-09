@@ -1,31 +1,48 @@
 package com.findmejob.service.job;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.findmejob.config.AdzunaProperties;
 import com.findmejob.dto.JobListingDto;
 import com.findmejob.entity.JobType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * JobProvider backed by the Adzuna job search API. All Adzuna-specific parsing lives
  * here so the rest of the app only ever depends on the JobProvider interface / JobListingDto.
+ *
+ * <p>Uses {@link HttpClient} directly rather than Spring's {@code RestTemplate}: Adzuna's
+ * API sits behind bot-protection that silently returns 200 + empty results (not an error)
+ * when the request comes through RestTemplate/JdkClientHttpRequestFactory, regardless of
+ * the underlying TLS stack - but succeeds for an unwrapped {@link HttpClient} call with an
+ * identical URL. The plain client avoids whatever fingerprint RestTemplate adds.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class AdzunaJobProvider implements JobProvider {
 
-    private final RestTemplate restTemplate;
     private final AdzunaProperties adzunaProperties;
+    private final ObjectMapper objectMapper;
+
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     @Override
     public List<JobListingDto> fetchJobs(String searchTerm, String location, int page) {
@@ -40,19 +57,38 @@ public class AdzunaJobProvider implements JobProvider {
                 .toUriString();
 
         List<JobListingDto> jobs = new ArrayList<>();
+        log.debug("Adzuna request URL: {}", url);
         try {
-            JsonNode root = restTemplate.getForObject(url, JsonNode.class);
-            if (root == null || !root.has("results")) {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+            if (response.statusCode() != 200) {
+                log.warn("Adzuna returned HTTP {} for term '{}'", response.statusCode(), searchTerm);
+                return jobs;
+            }
+
+            JsonNode root = objectMapper.readTree(response.body());
+            if (!root.has("results")) {
+                log.warn("Adzuna response for term '{}' had no 'results' field", searchTerm);
                 return jobs;
             }
             for (JsonNode node : root.get("results")) {
                 jobs.add(mapToDto(node));
             }
+            log.info("Adzuna returned {} results for term '{}'", jobs.size(), searchTerm);
         } catch (Exception e) {
-            log.warn("Failed to fetch jobs from Adzuna for term '{}': {}", searchTerm, e.getMessage());
+            log.warn("Failed to fetch jobs from Adzuna for term '{}': {}", searchTerm, e.toString());
         }
         return jobs;
     }
+
+    private static final Pattern EXPERIENCE_PATTERN = Pattern.compile(
+            "(\\d{1,2})\\s*\\+?\\s*(?:-|to)?\\s*(?:\\d{1,2})?\\s*years?\\s*(?:of\\s*)?(?:experience|exp\\b)",
+            Pattern.CASE_INSENSITIVE);
 
     private JobListingDto mapToDto(JsonNode node) {
         String externalId = textOrNull(node, "id");
@@ -64,9 +100,33 @@ public class AdzunaJobProvider implements JobProvider {
         String applyUrl = textOrNull(node, "redirect_url");
         JobType jobType = mapJobType(textOrNull(node, "contract_time"));
         Instant postedDate = parseInstant(textOrNull(node, "created"));
+        Integer salaryMin = intOrNull(node, "salary_min");
+        Integer salaryMax = intOrNull(node, "salary_max");
+        Integer minExperienceYears = extractMinExperienceYears(description);
 
         return new JobListingDto(externalId, title, companyName, locationName, category,
-                jobType, description, postedDate, applyUrl);
+                jobType, description, postedDate, applyUrl, salaryMin, salaryMax, minExperienceYears);
+    }
+
+    /**
+     * Adzuna's search API has no structured "years of experience" field, so this pulls a
+     * rough estimate from the free-text description via regex (e.g. "3+ years experience",
+     * "2-4 years of experience"). Rule-based and best-effort, same spirit as the resume
+     * skill matcher - returns null (shown as "Not provided") rather than guessing 0.
+     */
+    private Integer extractMinExperienceYears(String description) {
+        if (description == null || description.isBlank()) {
+            return null;
+        }
+        Matcher matcher = EXPERIENCE_PATTERN.matcher(description);
+        if (matcher.find()) {
+            try {
+                return Integer.parseInt(matcher.group(1));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return null;
     }
 
     private JobType mapJobType(String contractTime) {
@@ -97,5 +157,13 @@ public class AdzunaJobProvider implements JobProvider {
         }
         JsonNode value = node.get(field);
         return (value == null || value.isNull()) ? null : value.asText();
+    }
+
+    private Integer intOrNull(JsonNode node, String field) {
+        if (node == null) {
+            return null;
+        }
+        JsonNode value = node.get(field);
+        return (value == null || value.isNull()) ? null : value.asInt();
     }
 }

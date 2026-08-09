@@ -19,6 +19,9 @@ public record JobListingDto(
         JobType jobType,
         String description,
         Instant postedDate,
-        String applyUrl
+        String applyUrl,
+        Integer salaryMin,
+        Integer salaryMax,
+        Integer minExperienceYears
 ) {
 }

@@ -32,8 +32,8 @@ public class PreferenceService {
         UserPreference preference = userPreferenceRepository.findByUserId(user.getId())
                 .orElseGet(() -> UserPreference.builder().user(user).build());
 
-        preference.setPreferredRole(request.preferredRole());
-        preference.setPreferredLocation(request.preferredLocation());
+        preference.setPreferredRoles(request.preferredRoles() != null ? request.preferredRoles() : List.of());
+        preference.setPreferredLocations(request.preferredLocations() != null ? request.preferredLocations() : List.of());
         preference.setMinExperience(request.minExperience());
         preference.setSalaryExpectation(request.salaryExpectation());
         userPreferenceRepository.save(preference);
@@ -70,8 +70,8 @@ public class PreferenceService {
                 .sorted()
                 .toList();
         return new PreferenceResponse(
-                preference.getPreferredRole(),
-                preference.getPreferredLocation(),
+                List.copyOf(preference.getPreferredRoles()),
+                List.copyOf(preference.getPreferredLocations()),
                 preference.getMinExperience(),
                 preference.getSalaryExpectation(),
                 skillNames

@@ -33,26 +33,37 @@ public class JobIngestionService {
         int totalNew = 0;
 
         for (String term : adzunaProperties.searchTerms()) {
-            List<JobListingDto> jobs = jobProvider.fetchJobs(term, adzunaProperties.location(), 1);
-            totalFetched += jobs.size();
+            for (int page = 1; page <= adzunaProperties.pagesPerTerm(); page++) {
+                List<JobListingDto> jobs = jobProvider.fetchJobs(term, adzunaProperties.location(), page);
+                totalFetched += jobs.size();
 
-            for (JobListingDto dto : jobs) {
-                if (dto.externalJobId() == null || jobListingRepository.existsByExternalJobId(dto.externalJobId())) {
-                    continue;
+                for (JobListingDto dto : jobs) {
+                    if (dto.externalJobId() == null || jobListingRepository.existsByExternalJobId(dto.externalJobId())) {
+                        continue;
+                    }
+                    JobListing listing = JobListing.builder()
+                            .externalJobId(dto.externalJobId())
+                            .title(dto.title())
+                            .companyName(dto.companyName())
+                            .location(dto.location())
+                            .category(dto.category())
+                            .jobType(dto.jobType())
+                            .description(dto.description())
+                            .postedDate(dto.postedDate() != null ? dto.postedDate() : Instant.now())
+                            .applyUrl(dto.applyUrl())
+                            .salaryMin(dto.salaryMin())
+                            .salaryMax(dto.salaryMax())
+                            .minExperienceYears(dto.minExperienceYears())
+                            .build();
+                    jobListingRepository.save(listing);
+                    totalNew++;
                 }
-                JobListing listing = JobListing.builder()
-                        .externalJobId(dto.externalJobId())
-                        .title(dto.title())
-                        .companyName(dto.companyName())
-                        .location(dto.location())
-                        .category(dto.category())
-                        .jobType(dto.jobType())
-                        .description(dto.description())
-                        .postedDate(dto.postedDate() != null ? dto.postedDate() : Instant.now())
-                        .applyUrl(dto.applyUrl())
-                        .build();
-                jobListingRepository.save(listing);
-                totalNew++;
+
+                // Adzuna returns fewer than a full page on the last page of real results;
+                // stop paginating a term once we hit that instead of wasting calls on empties.
+                if (jobs.size() < adzunaProperties.resultsPerPage()) {
+                    break;
+                }
             }
         }
 

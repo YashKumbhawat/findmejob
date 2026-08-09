@@ -33,6 +33,7 @@ adzuna:
     - java developer
   location: India
   results-per-page: 20
+  pages-per-term: 3
 
 resume:
   upload-dir: ${RESUME_UPLOAD_DIR:./uploads/resumes}

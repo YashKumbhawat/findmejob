@@ -3,8 +3,8 @@ import { api } from "../lib/api";
 import SkillChipInput from "./SkillChipInput";
 
 const EMPTY_FORM = {
-  preferredRole: "",
-  preferredLocation: "",
+  preferredRoles: [],
+  preferredLocations: [],
   minExperience: "",
   salaryExpectation: "",
   skills: [],
@@ -29,8 +29,8 @@ export default function PreferencesPanel({ onSaved }) {
         const prefs = await api.getPreferences();
         if (cancelled) return;
         setForm({
-          preferredRole: prefs?.preferredRole || "",
-          preferredLocation: prefs?.preferredLocation || "",
+          preferredRoles: prefs?.preferredRoles || [],
+          preferredLocations: prefs?.preferredLocations || [],
           minExperience:
             prefs?.minExperience === null || prefs?.minExperience === undefined
               ? ""
@@ -69,8 +69,8 @@ export default function PreferencesPanel({ onSaved }) {
     setSaveSuccess(false);
     try {
       const payload = {
-        preferredRole: form.preferredRole,
-        preferredLocation: form.preferredLocation,
+        preferredRoles: form.preferredRoles,
+        preferredLocations: form.preferredLocations,
         minExperience: form.minExperience === "" ? 0 : Number(form.minExperience),
         salaryExpectation:
           form.salaryExpectation === "" ? 0 : Number(form.salaryExpectation),
@@ -78,8 +78,8 @@ export default function PreferencesPanel({ onSaved }) {
       };
       const saved = await api.savePreferences(payload);
       setForm({
-        preferredRole: saved?.preferredRole || "",
-        preferredLocation: saved?.preferredLocation || "",
+        preferredRoles: saved?.preferredRoles || [],
+        preferredLocations: saved?.preferredLocations || [],
         minExperience:
           saved?.minExperience === null || saved?.minExperience === undefined
             ? ""
@@ -148,27 +148,25 @@ export default function PreferencesPanel({ onSaved }) {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Preferred Role
+            Preferred Roles <span className="text-gray-400 font-normal">(up to 3)</span>
           </label>
-          <input
-            type="text"
-            value={form.preferredRole}
-            onChange={(e) => updateField("preferredRole", e.target.value)}
+          <SkillChipInput
+            skills={form.preferredRoles}
+            onChange={(roles) => updateField("preferredRoles", roles)}
+            max={3}
             placeholder="e.g. Backend Engineer"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
 
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
-            Preferred Location
+            Preferred Locations <span className="text-gray-400 font-normal">(up to 3)</span>
           </label>
-          <input
-            type="text"
-            value={form.preferredLocation}
-            onChange={(e) => updateField("preferredLocation", e.target.value)}
-            placeholder="e.g. Remote / New York"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          <SkillChipInput
+            skills={form.preferredLocations}
+            onChange={(locations) => updateField("preferredLocations", locations)}
+            max={3}
+            placeholder="e.g. Bangalore"
           />
         </div>
 

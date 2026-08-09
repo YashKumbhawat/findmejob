@@ -12,6 +12,7 @@ public record AdzunaProperties(
         String country,
         List<String> searchTerms,
         String location,
-        int resultsPerPage
+        int resultsPerPage,
+        int pagesPerTerm
 ) {
 }

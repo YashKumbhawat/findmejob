@@ -9,6 +9,10 @@ public record MatchDto(
         String location,
         double score,
         String applyUrl,
-        MatchStatus status
+        MatchStatus status,
+        Integer minExperienceYears,
+        Integer salaryMin,
+        Integer salaryMax,
+        MatchBreakdownDto breakdown
 ) {
 }

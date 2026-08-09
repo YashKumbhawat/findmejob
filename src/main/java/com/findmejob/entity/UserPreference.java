@@ -7,7 +7,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -28,11 +30,19 @@ public class UserPreference {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
-    @Column(name = "preferred_role")
-    private String preferredRole;
+    // Capped at 3 each (enforced via @Size on PreferenceRequest) so match scoring
+    // stays a simple "matches any of" check rather than an unbounded sum.
+    @ElementCollection
+    @CollectionTable(name = "user_preference_roles", joinColumns = @JoinColumn(name = "preference_id"))
+    @Column(name = "role")
+    @Builder.Default
+    private List<String> preferredRoles = new ArrayList<>();
 
-    @Column(name = "preferred_location")
-    private String preferredLocation;
+    @ElementCollection
+    @CollectionTable(name = "user_preference_locations", joinColumns = @JoinColumn(name = "preference_id"))
+    @Column(name = "location")
+    @Builder.Default
+    private List<String> preferredLocations = new ArrayList<>();
 
     @Column(name = "min_experience")
     private int minExperience;
