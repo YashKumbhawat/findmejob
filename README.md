@@ -1,5 +1,8 @@
 # FindMeJob
 
+**Live demo: [findmejob-two.vercel.app](https://findmejob-two.vercel.app)**
+(backend: [findmejob-backend.onrender.com](https://findmejob-backend.onrender.com) — free tier, may take ~30s to wake up on first request)
+
 A Spring Boot backend that ingests job listings from an external API (Adzuna),
 lets users set role/location/skill preferences, and ranks jobs against those
 preferences with a pluggable scoring strategy.
