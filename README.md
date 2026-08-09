@@ -3,20 +3,10 @@
 **Live demo: [findmejob-two.vercel.app](https://findmejob-two.vercel.app)**
 (backend: [findmejob-backend.onrender.com](https://findmejob-backend.onrender.com) — free tier, may take ~30s to wake up on first request)
 
-A Spring Boot backend that ingests job listings from an external API (Adzuna),
-lets users set role/location/skill preferences, and ranks jobs against those
-preferences with a pluggable scoring strategy.
-
-## Why this project exists
-
-Most of my portfolio work leans heavily on ML/data projects. This one is a
-deliberate counterweight for SDE-1 interviews: it has no model training or
-notebooks in it. It exists to demonstrate the things an SDE-1 interview
-actually probes for on the backend track — relational schema design, layered
-architecture (controller/service/repository), authentication done correctly,
-interfaces used for real extensibility points (not decoration), and clean
-API/DTO boundaries. Every non-obvious decision below is something I can
-defend in an interview, not just something that "worked."
+A job-matching platform: a Spring Boot backend that ingests job listings
+from an external API (Adzuna), lets users set role/location/experience/
+salary/skill preferences, and ranks jobs against those preferences with a
+pluggable scoring strategy, paired with a React frontend.
 
 ## Tech stack
 
@@ -99,8 +89,8 @@ the DB schema can change without breaking the API contract, or vice versa.
 is the only class that knows Adzuna's JSON shape. Ingestion and matching code
 depend only on the `JobProvider` interface and `JobListingDto`, so adding a
 second source (LinkedIn, Indeed, a scraper) means writing one new class, not
-touching existing code — an interview-friendly example of the Open/Closed
-principle and the Strategy pattern applied to I/O.
+touching existing code — an application of the Open/Closed principle and
+the Strategy pattern applied to I/O.
 
 **`MatchingStrategy` interface, explicitly designed for an ML swap-in later.**
 The current implementation (`KeywordMatchingStrategy`) is a simple,
@@ -147,10 +137,9 @@ stored as typos.
 
 - Resume parsing is deliberately rule-based (substring keyword matching
   against a configurable skills dictionary), not NLP/ML-based extraction.
-  That's called out in `ResumeService` as a clear future-improvement area,
-  consistent with keeping ML out of this particular project's scope.
+  That's called out in `ResumeService` as a clear future-improvement area.
 - `MatchService` recomputes match scores for a user against all listings on
   each `GET /matches` call rather than maintaining a separate background
-  recomputation job — simple and correct for a portfolio-scale dataset, but
+  recomputation job — simple and correct at the current dataset size, but
   the first thing to change if job volume grew large (e.g. move scoring to
   the ingestion path or a queue-driven worker).
