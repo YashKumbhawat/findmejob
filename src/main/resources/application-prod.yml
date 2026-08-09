@@ -1,0 +1,14 @@
+# Production profile: PostgreSQL (Render's free managed database).
+# Usage: SPRING_PROFILES_ACTIVE=prod, with DB_HOST/DB_PORT/DB_NAME/DB_USERNAME/DB_PASSWORD
+# supplied as environment variables (Render's render.yaml wires these from the database
+# resource automatically - see render.yaml at the repo root).
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update

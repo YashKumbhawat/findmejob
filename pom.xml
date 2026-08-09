@@ -44,6 +44,13 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- Production database on Render (see application-prod.yml) -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- Optional: lets the app run without a local MySQL install (see application-h2.yml) -->
 		<dependency>
 			<groupId>com.h2database</groupId>

@@ -1,0 +1,51 @@
+# Render Blueprint: provisions the backend web service and its PostgreSQL database
+# together. In the Render dashboard: New -> Blueprint -> select this repo -> Apply.
+# After the first deploy, set ADZUNA_APP_ID, ADZUNA_APP_KEY, CORS_ALLOWED_ORIGINS, and
+# GOOGLE_CLIENT_ID in the service's Environment tab (marked sync:false below so they
+# aren't committed to git).
+services:
+  - type: web
+    name: findmejob-backend
+    runtime: java
+    plan: free
+    buildCommand: ./mvnw clean package -DskipTests
+    startCommand: java -jar target/findmejob-0.0.1-SNAPSHOT.jar
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: DB_HOST
+        fromDatabase:
+          name: findmejob-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: findmejob-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: findmejob-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: findmejob-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: findmejob-db
+          property: password
+
+databases:
+  - name: findmejob-db
+    plan: free
+    databaseName: findmejob
+    user: findmejob
