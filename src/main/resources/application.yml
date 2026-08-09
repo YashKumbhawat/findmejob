@@ -47,3 +47,7 @@ resume:
 
 ingestion:
   cron: "0 0 * * * *"
+
+cleanup:
+  retention-days: ${JOB_RETENTION_DAYS:15}
+  cron: "0 30 3 * * *"
