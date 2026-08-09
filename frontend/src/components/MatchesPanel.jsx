@@ -59,6 +59,18 @@ const MatchesPanel = forwardRef(function MatchesPanel(_, ref) {
     refresh: () => fetchMatches(0),
   }));
 
+  async function handleStatusChange(jobId, status) {
+    const previous = matches;
+    // Optimistic update so the dropdown feels instant; rolled back if the request fails.
+    setMatches((prev) => prev.map((m) => (m.jobId === jobId ? { ...m, status } : m)));
+    try {
+      await api.updateMatchStatus(jobId, status);
+    } catch (err) {
+      setMatches(previous);
+      setError(err.message || "Failed to update status.");
+    }
+  }
+
   useEffect(() => {
     fetchMatches(0);
   }, [fetchMatches]);
@@ -92,7 +104,7 @@ const MatchesPanel = forwardRef(function MatchesPanel(_, ref) {
         <>
           <div className="space-y-3">
             {matches.map((match) => (
-              <MatchCard key={match.jobId} match={match} />
+              <MatchCard key={match.jobId} match={match} onStatusChange={handleStatusChange} />
             ))}
           </div>
 

@@ -1,6 +1,7 @@
 package com.findmejob.controller;
 
 import com.findmejob.dto.AuthResponse;
+import com.findmejob.dto.GoogleLoginRequest;
 import com.findmejob.dto.LoginRequest;
 import com.findmejob.dto.RegisterRequest;
 import com.findmejob.service.AuthService;
@@ -28,5 +29,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthResponse> google(@Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(authService.loginWithGoogle(request.idToken()));
     }
 }

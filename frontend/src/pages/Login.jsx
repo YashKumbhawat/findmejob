@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { setAuth, isAuthenticated } from "../lib/auth";
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 function GoogleIcon() {
   return (
@@ -34,6 +36,65 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleNote, setGoogleNote] = useState(false);
+  const hiddenGoogleButtonRef = useRef(null);
+
+  async function handleGoogleCredential(response) {
+    setError("");
+    setLoading(true);
+    try {
+      const result = await api.loginWithGoogle(response.credential);
+      setAuth(result.token, result.email);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.message || "Google sign-in failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const googleInitializedRef = useRef(false);
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID || !hiddenGoogleButtonRef.current) return;
+
+    function init() {
+      if (!window.google?.accounts?.id || googleInitializedRef.current) return;
+      googleInitializedRef.current = true;
+      window.google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+      });
+      // Render Google's real button into a hidden node; our styled button below
+      // forwards its click to this one, so the popup still comes from a genuine
+      // Google-rendered button (required by their SDK) while matching our UI.
+      window.google.accounts.id.renderButton(hiddenGoogleButtonRef.current, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+      });
+    }
+
+    if (window.google?.accounts?.id) {
+      init();
+    } else {
+      const interval = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(interval);
+          init();
+        }
+      }, 100);
+      return () => clearInterval(interval);
+    }
+  }, []);
+
+  function handleGoogleClick() {
+    if (!GOOGLE_CLIENT_ID) {
+      setGoogleNote(true);
+      setTimeout(() => setGoogleNote(false), 3000);
+      return;
+    }
+    hiddenGoogleButtonRef.current?.querySelector('div[role="button"]')?.click();
+  }
 
   if (isAuthenticated()) {
     return <Navigate to="/dashboard" replace />;
@@ -57,11 +118,6 @@ export default function Login() {
     }
   }
 
-  function handleGoogleClick() {
-    setGoogleNote(true);
-    setTimeout(() => setGoogleNote(false), 3000);
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-blue-50 px-4">
       <div className="w-full max-w-md">
@@ -74,17 +130,23 @@ export default function Login() {
 
         <div className="bg-white rounded-2xl shadow-lg shadow-indigo-100 border border-gray-100 p-8">
           <div className="relative">
+            {/* Google's SDK renders its real (functional) button here, invisibly, so its
+                click handler is genuine; our styled button below forwards clicks to it. */}
+            <div ref={hiddenGoogleButtonRef} className="absolute opacity-0 pointer-events-none -z-10" />
             <button
               type="button"
               onClick={handleGoogleClick}
-              className="w-full flex items-center justify-center gap-3 border border-gray-300 rounded-lg py-2.5 px-4 text-sm font-medium text-gray-700 bg-white opacity-70 hover:opacity-90 transition cursor-not-allowed"
-              title="Google sign-in coming soon"
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-3 border border-gray-300 rounded-lg py-2.5 px-4 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 transition disabled:opacity-60"
+              title={GOOGLE_CLIENT_ID ? "Continue with Google" : "Google sign-in not configured"}
             >
               <GoogleIcon />
               Continue with Google
-              <span className="text-[10px] uppercase tracking-wide bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded ml-1">
-                Soon
-              </span>
+              {!GOOGLE_CLIENT_ID && (
+                <span className="text-[10px] uppercase tracking-wide bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded ml-1">
+                  Soon
+                </span>
+              )}
             </button>
             {googleNote && (
               <div className="absolute left-0 right-0 mt-2 text-center text-xs text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-md py-1.5">

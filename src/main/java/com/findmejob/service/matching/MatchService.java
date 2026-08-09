@@ -75,6 +75,20 @@ public class MatchService {
                 matchPage.getTotalElements(), matchPage.getTotalPages());
     }
 
+    /** Lets a user manually mark a job as viewed/applied/dismissed instead of it staying PENDING forever. */
+    @Transactional
+    public MatchDto updateStatus(Long jobId, MatchStatus status) {
+        User user = currentUserService.getCurrentUser();
+        Match match = matchRepository.findByUserIdAndJobId(user.getId(), jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("No match found for this job"));
+        match.setMatchStatus(status);
+        matchRepository.save(match);
+
+        UserPreference preference = userPreferenceRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Set your preferences before viewing matches"));
+        return toDto(match, preference);
+    }
+
     private MatchDto toDto(Match match, UserPreference preference) {
         JobListing job = match.getJob();
         KeywordMatchingStrategy.MatchBreakdown breakdown = explainableStrategy.explain(preference, job);

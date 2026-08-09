@@ -54,6 +54,9 @@ export const api = {
   login: (email, password) =>
     request("/api/v1/auth/login", { method: "POST", body: { email, password }, auth: false }),
 
+  loginWithGoogle: (idToken) =>
+    request("/api/v1/auth/google", { method: "POST", body: { idToken }, auth: false }),
+
   getPreferences: () => request("/api/v1/preferences", { method: "GET" }),
 
   savePreferences: (preferences) =>
@@ -67,6 +70,9 @@ export const api = {
 
   getMatches: (page = 0, size = 20) =>
     request(`/api/v1/matches?page=${page}&size=${size}`, { method: "GET" }),
+
+  updateMatchStatus: (jobId, status) =>
+    request(`/api/v1/matches/${jobId}/status`, { method: "PUT", body: { status } }),
 };
 
 export default api;

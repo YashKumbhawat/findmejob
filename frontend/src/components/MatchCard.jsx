@@ -92,8 +92,24 @@ function BreakdownBadges({ breakdown }) {
   );
 }
 
-export default function MatchCard({ match }) {
+const STATUS_OPTIONS = ["PENDING", "VIEWED", "APPLIED", "DISMISSED"];
+
+export default function MatchCard({ match, onStatusChange }) {
   const statusStyle = STATUS_STYLES[match.status] || STATUS_STYLES.PENDING;
+
+  function handleStatusSelect(e) {
+    const newStatus = e.target.value;
+    if (newStatus !== match.status) {
+      onStatusChange?.(match.jobId, newStatus);
+    }
+  }
+
+  function handleApplyClick() {
+    // Applying is a strong enough signal to auto-update status, on top of the manual dropdown.
+    if (match.status !== "APPLIED") {
+      onStatusChange?.(match.jobId, "APPLIED");
+    }
+  }
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-col gap-2 hover:shadow-md transition">
@@ -133,11 +149,18 @@ export default function MatchCard({ match }) {
           {match.location && (
             <span className="text-xs text-gray-400">{match.location}</span>
           )}
-          <span
-            className={`text-xs font-medium px-2 py-0.5 rounded-full border ${statusStyle}`}
+          <select
+            value={match.status}
+            onChange={handleStatusSelect}
+            title="Update this job's status"
+            className={`text-xs font-medium pl-2 pr-6 py-0.5 rounded-full border cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-300 ${statusStyle}`}
           >
-            {match.status}
-          </span>
+            {STATUS_OPTIONS.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
         </div>
 
         {match.applyUrl && (
@@ -145,6 +168,7 @@ export default function MatchCard({ match }) {
             href={match.applyUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={handleApplyClick}
             className="text-sm font-medium text-indigo-600 hover:text-indigo-800 transition"
           >
             Apply &rarr;
