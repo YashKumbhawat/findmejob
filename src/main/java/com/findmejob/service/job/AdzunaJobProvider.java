@@ -86,8 +86,15 @@ public class AdzunaJobProvider implements JobProvider {
         return jobs;
     }
 
+    // "3+ years experience", "2-4 years of experience"
     private static final Pattern EXPERIENCE_PATTERN = Pattern.compile(
             "(\\d{1,2})\\s*\\+?\\s*(?:-|to)?\\s*(?:\\d{1,2})?\\s*years?\\s*(?:of\\s*)?(?:experience|exp\\b)",
+            Pattern.CASE_INSENSITIVE);
+
+    // Reversed phrasing: "Experience: 3-5 years", "Experience required: 2 years" - the label
+    // comes before the number instead of after it, which the pattern above never matches.
+    private static final Pattern EXPERIENCE_LABEL_FIRST_PATTERN = Pattern.compile(
+            "experience\\s*(?:required)?\\s*:?\\s*(\\d{1,2})\\s*(?:[-–]|to)?\\s*(?:\\d{1,2})?\\s*\\+?\\s*years?",
             Pattern.CASE_INSENSITIVE);
 
     private JobListingDto mapToDto(JsonNode node) {
@@ -110,15 +117,24 @@ public class AdzunaJobProvider implements JobProvider {
 
     /**
      * Adzuna's search API has no structured "years of experience" field, so this pulls a
-     * rough estimate from the free-text description via regex (e.g. "3+ years experience",
-     * "2-4 years of experience"). Rule-based and best-effort, same spirit as the resume
-     * skill matcher - returns null (shown as "Not provided") rather than guessing 0.
+     * rough estimate from the free-text description via regex - checking both common
+     * phrasings ("3+ years experience" and the reversed "Experience: 3-5 years"). Rule-based
+     * and best-effort, same spirit as the resume skill matcher - returns null (shown as
+     * "Not provided") rather than guessing 0 when neither pattern is found.
      */
     private Integer extractMinExperienceYears(String description) {
         if (description == null || description.isBlank()) {
             return null;
         }
-        Matcher matcher = EXPERIENCE_PATTERN.matcher(description);
+        Integer fromNumberFirst = firstMatch(EXPERIENCE_PATTERN, description);
+        if (fromNumberFirst != null) {
+            return fromNumberFirst;
+        }
+        return firstMatch(EXPERIENCE_LABEL_FIRST_PATTERN, description);
+    }
+
+    private Integer firstMatch(Pattern pattern, String text) {
+        Matcher matcher = pattern.matcher(text);
         if (matcher.find()) {
             try {
                 return Integer.parseInt(matcher.group(1));
