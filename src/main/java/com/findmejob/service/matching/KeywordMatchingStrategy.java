@@ -98,9 +98,12 @@ public class KeywordMatchingStrategy implements MatchingStrategy {
         if (jobLocation == null) {
             return false;
         }
+        // Adzuna locations are often hierarchical ("Bangalore, Karnataka"), so a preference
+        // of just "Bangalore" should match rather than requiring an exact full-string match.
+        String location = jobLocation.toLowerCase();
         return preferred.stream()
                 .filter(value -> value != null && !value.isBlank())
-                .anyMatch(value -> jobLocation.equalsIgnoreCase(value));
+                .anyMatch(value -> location.contains(value.toLowerCase()));
     }
 
     private ExperienceFit experienceFit(UserPreference pref, JobListing job) {
